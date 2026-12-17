@@ -1,0 +1,1485 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<meta name="color-scheme" content="light dark" />
+<link rel="icon" href="data:," />
+<title>Brain Bytes Quiz System</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=Barlow:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg:#eef2f7; --panel:#ffffff; --panel-2:#f6f8fb; --ink:#0b1b2e; --muted:#5a6b7f;
+    --line:#d8e1ec; --accent:#0369a1; --accent-ink:#ffffff; --amber:#b45309; --amber-bg:#fef3c7;
+    --green:#15803d; --green-bg:#dcfce7; --red:#b91c1c; --red-bg:#fee2e2;
+    --stage-bg:#06101f; --stage-panel:#0c1e36; --stage-line:#1e3a5c; --stage-ink:#f2f7ff; --stage-muted:#93a9c4;
+    --cyan:#22d3ee; --gold:#fbbf24;
+    --shadow:0 10px 30px rgba(11,27,46,.10);
+    --radius:16px;
+  }
+  @media (prefers-color-scheme: dark){
+    :root{
+      --bg:#050d18; --panel:#0b1a2e; --panel-2:#0e2139; --ink:#eaf2fb; --muted:#93a9c4;
+      --line:#1d3553; --accent:#0284c7; --amber:#fbbf24; --amber-bg:#2a2007;
+      --green:#4ade80; --green-bg:#0a2a17; --red:#f87171; --red-bg:#2d0f0f;
+      --shadow:0 10px 30px rgba(0,0,0,.45);
+    }
+  }
+  *{box-sizing:border-box}
+  html{-webkit-text-size-adjust:100%}
+  body{
+    margin:0; background:var(--bg); color:var(--ink);
+    font-family:"Barlow",system-ui,-apple-system,"Segoe UI",sans-serif;
+    padding-bottom:max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px));
+  }
+  button,input,select,textarea{font:inherit;color:inherit}
+  button{cursor:pointer}
+  button,input:not([type="checkbox"]),select,summary{min-height:2.25rem}
+  .wrap{max-width:1180px;margin:0 auto;padding:18px 16px 48px}
+  @media(min-width:760px){.wrap{padding:28px 24px 64px}}
+
+  /* ---------- shared ---------- */
+  .topbar{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:18px}
+  .topbar .spacer{flex:1}
+  .status-chip{
+    display:inline-flex;align-items:center;gap:7px;padding:6px 12px;border-radius:999px;
+    background:var(--panel);border:1px solid var(--line);font-weight:700;font-size:.86rem;color:var(--muted);
+  }
+  .status-chip .dot{width:9px;height:9px;border-radius:50%;background:var(--cyan);box-shadow:0 0 0 3px rgba(34,211,238,.22)}
+  .btn{
+    display:inline-flex;align-items:center;justify-content:center;gap:8px;
+    border:1px solid var(--line);background:var(--panel);color:var(--ink);
+    border-radius:12px;padding:10px 16px;font-weight:700;font-size:.98rem;line-height:1.15;
+    transition:transform .08s ease,background .15s ease,border-color .15s ease;text-decoration:none;
+  }
+  .btn:hover{border-color:var(--accent)}
+  .btn:active{transform:translateY(1px)}
+  .btn:disabled{opacity:.45;cursor:not-allowed}
+  .btn-primary{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
+  .btn-primary:hover{filter:brightness(1.08)}
+  .btn-gold{background:var(--gold);border-color:var(--gold);color:#231a02}
+  .btn-danger-ghost{color:var(--red)}
+  .btn-big{padding:16px 28px;font-size:1.15rem;border-radius:14px}
+  .btn svg{width:18px;height:18px;flex:none}
+  .panel{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);box-shadow:var(--shadow);padding:20px;min-width:0}
+  @media(min-width:760px){.panel{padding:26px}}
+  h1{font-family:"Barlow Condensed",sans-serif;font-size:clamp(2rem,5.5vw,3.1rem);line-height:1.02;margin:0 0 6px;letter-spacing:.01em;text-transform:uppercase}
+  h2{font-family:"Barlow Condensed",sans-serif;font-size:1.55rem;line-height:1.1;margin:0 0 4px;text-transform:uppercase;letter-spacing:.02em}
+  .lede{color:var(--muted);margin:0 0 20px;font-size:1.05rem;max-width:62ch}
+  .hint{color:var(--muted);font-size:.9rem;margin:6px 0 0}
+  .steps{display:flex;gap:8px;flex-wrap:wrap;margin:0 0 18px;padding:0;list-style:none}
+  .steps li{
+    padding:7px 13px;border-radius:999px;border:1px solid var(--line);background:var(--panel);
+    font-weight:700;font-size:.88rem;color:var(--muted);
+  }
+  .steps li.on{background:var(--accent);border-color:var(--accent);color:#fff}
+  .steps li.done{color:var(--green);border-color:var(--green)}
+  .alert{border-radius:12px;padding:13px 16px;font-weight:600;margin:14px 0;line-height:1.45}
+  .alert-warn{background:var(--amber-bg);color:var(--amber);border:1px solid currentColor}
+  .alert-err{background:var(--red-bg);color:var(--red);border:1px solid currentColor}
+  .alert-ok{background:var(--green-bg);color:var(--green);border:1px solid currentColor}
+  .alert ul{margin:6px 0 0;padding-left:20px}
+  .row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+  .row-end{display:flex;gap:10px;flex-wrap:wrap;justify-content:flex-end;margin-top:22px}
+  .grow{flex:1}
+  .num{font-variant-numeric:tabular-nums}
+
+  /* ---------- setup form ---------- */
+  .setup-grid{display:grid;gap:18px;grid-template-columns:minmax(0,1fr)}
+  .setup-grid>*{min-width:0}
+  @media(min-width:900px){.setup-grid{grid-template-columns:minmax(0,1.15fr) minmax(0,.85fr);align-items:start}}
+  .field{margin-bottom:16px}
+  .field label{display:block;font-weight:700;margin-bottom:6px}
+  .field input[type="text"],.field input[type="number"],.field textarea,.field select{
+    width:100%;padding:11px 13px;border:1px solid var(--line);border-radius:11px;background:var(--panel-2);
+  }
+  .field textarea{resize:vertical;min-height:64px}
+  .field input:focus,.field textarea:focus{outline:2px solid var(--accent);outline-offset:1px}
+  .grid-2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:14px}
+  .grid-3{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr) minmax(0,1fr);gap:14px}
+  .grid-2>*,.grid-3>*,.field{min-width:0}
+  .field input,.field textarea,.field select{min-width:0}
+  @media(max-width:560px){.grid-3{grid-template-columns:1fr 1fr}}
+  .stepper{display:flex;align-items:stretch;gap:8px;min-width:0}
+  .stepper button{width:44px;flex:none;border-radius:11px;border:1px solid var(--line);background:var(--panel-2);font-size:1.25rem;font-weight:800;padding:0}
+  .stepper input{flex:1 1 auto;width:auto;min-width:44px;text-align:center;font-weight:800;font-size:1.1rem;padding-left:4px;padding-right:4px}
+  @media(max-width:560px){.stepper{gap:6px}.stepper button{width:38px}.stepper input{min-width:38px}}
+  .team-list{display:grid;gap:9px;margin-top:12px;grid-template-columns:minmax(0,1fr)}
+  @media(min-width:640px){.team-list{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}}
+  .team-row{display:flex;gap:8px;align-items:center}
+  .team-row .seed{
+    flex:none;width:34px;height:34px;border-radius:10px;display:grid;place-items:center;
+    background:var(--stage-bg);color:var(--cyan);font-family:"Barlow Condensed",sans-serif;font-weight:700;font-size:1.05rem;
+  }
+  .team-row input{flex:1;min-width:0;padding:10px 12px;border:1px solid var(--line);border-radius:11px;background:var(--panel-2);font-weight:600}
+  .team-row .remove{flex:none;width:38px;height:38px;border-radius:10px;border:1px solid var(--line);background:transparent;color:var(--muted);font-size:1.05rem}
+  .switch-row{display:flex;align-items:center;gap:12px;padding:13px 14px;border:1px solid var(--line);border-radius:12px;background:var(--panel-2)}
+  .switch-row .txt{flex:1}
+  .switch-row .txt b{display:block}
+  .switch-row .txt span{color:var(--muted);font-size:.9rem}
+  .switch{position:relative;width:56px;height:34px;flex:none;display:inline-block}
+  .switch input{
+    -webkit-appearance:none;appearance:none;display:block;width:56px;height:34px;margin:0;cursor:pointer;
+    border-radius:999px;background:var(--line);border:1px solid var(--line);position:relative;transition:background .15s;
+  }
+  .switch input::after{content:"";position:absolute;top:3px;left:3px;width:26px;height:26px;border-radius:50%;background:#fff;box-shadow:0 1px 4px rgba(0,0,0,.3);transition:left .15s}
+  .switch input:checked{background:var(--red);border-color:var(--red)}
+  .switch input:checked::after{left:25px}
+  .switch input:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+  .switch .track{display:none}
+  details.bulk{margin-top:14px;border:1px dashed var(--line);border-radius:12px;padding:12px 14px}
+  details.bulk summary{font-weight:700;cursor:pointer;display:flex;align-items:center}
+  .packet-chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+  .packet-chips span{
+    min-width:36px;text-align:center;padding:5px 9px;border-radius:9px;font-weight:800;
+    background:var(--stage-bg);color:var(--gold);font-family:"Barlow Condensed",sans-serif;font-size:1.05rem;
+  }
+
+  /* ---------- review ---------- */
+  .review-grid{display:grid;gap:14px;grid-template-columns:minmax(0,1fr)}
+  .review-grid>*{min-width:0}
+  @media(min-width:760px){.review-grid{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}}
+  .review-card{background:var(--panel-2);border:1px solid var(--line);border-radius:14px;padding:16px 18px}
+  .review-card header{display:flex;align-items:center;gap:10px;margin-bottom:10px}
+  .review-card header h3{margin:0;font-family:"Barlow Condensed",sans-serif;font-size:1.3rem;text-transform:uppercase;letter-spacing:.02em;flex:1}
+  .review-card .edit-btn{padding:6px 12px;font-size:.88rem;border-radius:9px}
+  .kv{display:grid;grid-template-columns:1fr auto;gap:7px 16px;margin:0}
+  .kv dt{color:var(--muted);font-weight:600}
+  .kv dd{margin:0;font-weight:800;text-align:right}
+  .name-chips{display:flex;flex-wrap:wrap;gap:7px}
+  .name-chips span{background:var(--panel);border:1px solid var(--line);border-radius:999px;padding:5px 12px;font-weight:700;font-size:.92rem}
+
+  /* ---------- stage (projector) ---------- */
+  .stage{
+    background:
+      radial-gradient(900px 420px at 50% -120px,rgba(34,211,238,.20),transparent 60%),
+      radial-gradient(700px 380px at 90% 110%,rgba(251,191,36,.10),transparent 60%),
+      var(--stage-bg);
+    color:var(--stage-ink);border-radius:22px;padding:22px 18px 20px;
+    border:1px solid var(--stage-line);box-shadow:0 24px 60px rgba(2,8,20,.45);
+  }
+  @media(min-width:760px){.stage{padding:32px 32px 26px}}
+  .stage-kicker{
+    text-align:center;color:var(--cyan);font-weight:800;letter-spacing:.28em;text-transform:uppercase;
+    font-size:.8rem;margin:0 0 4px;
+  }
+  .stage-title{
+    text-align:center;font-family:"Barlow Condensed",sans-serif;text-transform:uppercase;
+    font-size:clamp(2.2rem,6vw,3.6rem);line-height:1;margin:0 0 14px;
+  }
+  .stage-meta{display:flex;gap:10px;flex-wrap:wrap;justify-content:center;align-items:stretch;margin-bottom:18px}
+  .meta-box{
+    background:rgba(255,255,255,.05);border:1px solid var(--stage-line);border-radius:14px;
+    padding:8px 18px;text-align:center;min-width:118px;
+  }
+  .meta-box .lbl{display:block;color:var(--stage-muted);font-size:.72rem;font-weight:800;letter-spacing:.18em;text-transform:uppercase}
+  .meta-box .val{font-family:"Barlow Condensed",sans-serif;font-size:1.9rem;font-weight:700;line-height:1.05}
+  .meta-box.packet .val{color:var(--gold)}
+  .q-progress{max-width:560px;margin:0 auto 20px}
+  .q-progress .bar{height:10px;border-radius:999px;background:rgba(255,255,255,.10);overflow:hidden}
+  .q-progress .fill{height:100%;background:linear-gradient(90deg,var(--cyan),#38bdf8);border-radius:999px;transition:width .35s ease}
+  .q-progress .cap{text-align:center;color:var(--stage-muted);font-weight:700;margin-top:7px;font-size:.95rem}
+  .stage-grid{display:grid;gap:14px;grid-template-columns:1fr}
+  @media(min-width:640px){.stage-grid{grid-template-columns:repeat(2,1fr)}}
+  @media(min-width:900px){
+    .stage-grid.cols-2{grid-template-columns:repeat(2,1fr)}
+    .stage-grid.cols-3{grid-template-columns:repeat(3,1fr)}
+    .stage-grid.cols-4{grid-template-columns:repeat(4,1fr)}
+    .stage-grid.cols-many{grid-template-columns:repeat(3,1fr)}
+  }
+  .team-card{
+    background:linear-gradient(180deg,rgba(255,255,255,.06),rgba(255,255,255,.02));
+    border:1px solid var(--stage-line);border-radius:18px;padding:18px 16px 16px;text-align:center;
+    position:relative;overflow:hidden;
+  }
+  .team-card::before{content:"";position:absolute;inset:0 0 auto 0;height:5px;background:var(--cyan)}
+  .team-card.leader::before{background:var(--gold)}
+  .team-card .tname{
+    font-family:"Barlow Condensed",sans-serif;font-weight:700;text-transform:uppercase;
+    font-size:clamp(1.5rem,3.4vw,2.1rem);line-height:1.05;margin:4px 0 2px;overflow-wrap:anywhere;
+  }
+  .team-card .leader-tag{color:var(--gold);font-weight:800;font-size:.78rem;letter-spacing:.2em;text-transform:uppercase;min-height:1em}
+  .team-card .score{
+    font-family:"Barlow Condensed",sans-serif;font-weight:700;line-height:.95;
+    font-size:clamp(4.2rem,11vw,7rem);margin:2px 0;font-variant-numeric:tabular-nums;
+  }
+  .team-card .score.neg{color:#f87171}
+  .team-card .record{color:var(--stage-muted);font-weight:700;font-size:.95rem;margin-bottom:14px}
+  .team-card .record b{color:var(--stage-ink)}
+  .mark-row{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+  .mark-btn{
+    border:none;border-radius:13px;padding:15px 8px;font-weight:800;font-size:1.08rem;color:#fff;
+    display:flex;align-items:center;justify-content:center;gap:7px;min-height:56px;
+  }
+  .mark-btn svg{width:20px;height:20px}
+  .mark-btn.correct{background:#16a34a}
+  .mark-btn.correct:hover{background:#15803d}
+  .mark-btn.wrong{background:#dc2626}
+  .mark-btn.wrong:hover{background:#b91c1c}
+  .mark-btn:disabled{opacity:.4;cursor:not-allowed}
+  .adjust-row{display:flex;justify-content:center;align-items:center;gap:8px;margin-top:11px;color:var(--stage-muted);font-size:.85rem;font-weight:700}
+  .adjust-row button{
+    width:38px;height:36px;border-radius:9px;border:1px solid var(--stage-line);
+    background:transparent;color:var(--stage-ink);font-weight:800;font-size:1rem;
+  }
+  @keyframes pop{0%{transform:scale(1)}35%{transform:scale(1.14)}100%{transform:scale(1)}}
+  .score.pop{animation:pop .45s ease}
+  .delta-flash{
+    position:absolute;top:44px;right:14px;font-family:"Barlow Condensed",sans-serif;font-weight:700;
+    font-size:1.7rem;pointer-events:none;animation:rise 1.1s ease forwards;
+  }
+  .delta-flash.plus{color:#4ade80}.delta-flash.minus{color:#f87171}
+  @keyframes rise{0%{opacity:0;transform:translateY(10px)}20%{opacity:1}100%{opacity:0;transform:translateY(-16px)}}
+  .organizer{
+    margin-top:18px;background:rgba(255,255,255,.04);border:1px dashed var(--stage-line);
+    border-radius:14px;padding:13px 14px;display:flex;gap:9px;flex-wrap:wrap;align-items:center;
+  }
+  .organizer .lbl{color:var(--stage-muted);font-weight:800;font-size:.78rem;letter-spacing:.16em;text-transform:uppercase;margin-right:2px}
+  .org-btn{
+    border:1px solid var(--stage-line);background:rgba(255,255,255,.06);color:var(--stage-ink);
+    border-radius:11px;padding:10px 15px;font-weight:700;display:inline-flex;gap:7px;align-items:center;min-height:44px;
+  }
+  .org-btn:hover{border-color:var(--cyan)}
+  .org-btn:disabled{opacity:.4;cursor:not-allowed}
+  .org-btn svg{width:17px;height:17px}
+  .org-btn.danger{color:#fca5a5}
+  .kbd-hint{color:var(--stage-muted);font-size:.85rem;width:100%}
+  @media(max-width:760px){.kbd-hint{display:none}}
+  .round-done{text-align:center;padding:8px 0 4px}
+  .round-done h2{color:var(--gold);font-size:2.2rem}
+  .round-done p{color:var(--stage-muted);font-weight:600;margin:4px 0 16px}
+
+  /* call animation overlay */
+  .call-overlay{
+    position:fixed;inset:0;z-index:60;display:grid;place-items:center;padding:20px;
+    background:rgba(3,9,20,.92);color:#fff;text-align:center;
+  }
+  .call-overlay .calling{color:var(--cyan);font-weight:800;letter-spacing:.3em;text-transform:uppercase;font-size:.85rem}
+  .call-overlay .spin-name{
+    font-family:"Barlow Condensed",sans-serif;font-weight:700;text-transform:uppercase;
+    font-size:clamp(2.6rem,9vw,5rem);line-height:1.05;margin:12px 0;min-height:1.1em;
+  }
+  .call-overlay .picked{display:flex;gap:10px;flex-wrap:wrap;justify-content:center;margin-top:14px}
+  .call-overlay .picked span{
+    border:1px solid var(--cyan);color:#fff;border-radius:999px;padding:8px 18px;font-weight:800;
+    font-family:"Barlow Condensed",sans-serif;font-size:1.35rem;text-transform:uppercase;
+    animation:pop .4s ease;
+  }
+  .call-overlay .packet-reveal{color:var(--gold);font-family:"Barlow Condensed",sans-serif;font-size:clamp(1.8rem,6vw,2.6rem);font-weight:700;text-transform:uppercase;margin-top:16px}
+
+  /* ---------- leaderboard ---------- */
+  .board{width:100%;border-collapse:collapse}
+  .board th,.board td{padding:12px 10px;text-align:left;border-bottom:1px solid var(--line)}
+  .board th{color:var(--muted);font-size:.8rem;letter-spacing:.12em;text-transform:uppercase}
+  .board td.score-cell{font-family:"Barlow Condensed",sans-serif;font-size:1.7rem;font-weight:700}
+  .board .rank{
+    display:inline-grid;place-items:center;width:38px;height:38px;border-radius:11px;
+    background:var(--panel-2);border:1px solid var(--line);font-family:"Barlow Condensed",sans-serif;font-weight:700;font-size:1.15rem;
+  }
+  .board tr.qualifies{background:var(--green-bg)}
+  .board tr.qualifies .rank{background:var(--green);border-color:var(--green);color:#fff}
+  .board tr.cutoff-line td{border-bottom:3px solid var(--gold)}
+  .board .tname-cell{font-weight:800;font-size:1.08rem}
+  .qual-tag{color:var(--green);font-weight:800;font-size:.8rem;letter-spacing:.08em;text-transform:uppercase;margin-left:8px}
+  @media(max-width:600px){.board .hide-sm{display:none}.board th,.board td{padding:10px 6px}}
+  .final-setup{display:grid;gap:14px;margin-top:20px;grid-template-columns:minmax(0,1fr)}
+  .final-setup>*{min-width:0}
+  @media(min-width:760px){.final-setup{grid-template-columns:minmax(0,1fr) minmax(0,1fr) minmax(0,1fr);align-items:end}}
+
+  /* ---------- podium ---------- */
+  .podium{display:grid;grid-template-columns:1fr 1.15fr 1fr;gap:12px;align-items:end;max-width:820px;margin:26px auto 8px}
+  .pod{text-align:center}
+  .pod .pod-name{font-family:"Barlow Condensed",sans-serif;font-weight:700;text-transform:uppercase;font-size:clamp(1.25rem,4vw,1.9rem);line-height:1.05;overflow-wrap:anywhere}
+  .pod .pod-score{font-family:"Barlow Condensed",sans-serif;font-weight:700;font-size:clamp(2rem,6vw,3.2rem);line-height:1}
+  .pod .block{
+    margin-top:12px;border-radius:14px 14px 0 0;display:grid;place-items:center;
+    font-family:"Barlow Condensed",sans-serif;font-weight:700;font-size:2.4rem;color:rgba(0,0,0,.55);
+    border:1px solid var(--stage-line);border-bottom:none;
+  }
+  .pod.first .block{height:150px;background:linear-gradient(180deg,#fde68a,#f59e0b)}
+  .pod.second .block{height:105px;background:linear-gradient(180deg,#e5e7eb,#9ca3af)}
+  .pod.third .block{height:76px;background:linear-gradient(180deg,#fcd9b8,#d97706)}
+  .pod.first .pod-score{color:var(--gold)}
+  .trophy{width:64px;height:64px;margin:0 auto;color:var(--gold)}
+  .confetti{position:fixed;inset:0;pointer-events:none;z-index:55;overflow:hidden}
+  .confetti i{position:absolute;top:-14px;width:9px;height:15px;border-radius:2px;animation:fall linear forwards}
+  @keyframes fall{to{transform:translateY(110vh) rotate(720deg)}}
+
+  /* modal */
+  .modal-back{position:fixed;inset:0;z-index:70;background:rgba(3,9,20,.66);display:grid;place-items:center;padding:18px}
+  .modal{background:var(--panel);color:var(--ink);border-radius:18px;max-width:520px;width:100%;padding:24px;box-shadow:var(--shadow);max-height:88vh;overflow:auto}
+  .modal h2{margin-bottom:8px}
+  .modal p{color:var(--muted);line-height:1.5}
+  .toast{
+    position:fixed;left:50%;transform:translateX(-50%);z-index:80;
+    bottom:calc(18px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));
+    background:var(--stage-bg);color:#fff;border:1px solid var(--stage-line);
+    padding:12px 20px;border-radius:999px;font-weight:700;box-shadow:0 14px 34px rgba(0,0,0,.35);
+    max-width:92vw;text-align:center;
+  }
+  .sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+  @media (prefers-reduced-motion: reduce){
+    *,*::before,*::after{animation-duration:.01ms !important;transition-duration:.01ms !important}
+  }
+  @media print{
+    .topbar,.organizer,.row-end,.btn{display:none !important}
+    body{background:#fff}
+    .panel{box-shadow:none}
+  }
+
+  /* Mobile polish (17 Dec) */
+  @media(max-width:640px){
+    body{-webkit-tap-highlight-color:transparent}
+    button{min-height:52px;font-size:16px;touch-action:manipulation}
+    input,select,textarea{font-size:16px !important;min-height:48px}
+    .wrap{padding:14px 12px 48px}
+    h1{font-size:clamp(28px,8vw,40px) !important;line-height:1.1}
+    .stage{padding:18px 14px}
+    .panel{border-radius:16px}
+  }
+</style>
+</head>
+<body>
+<main class="wrap" id="app" aria-live="off"></main>
+<div id="overlay-root"></div>
+
+<script>
+(function(){
+"use strict";
+var STORAGE_KEY = "brain-bytes-quiz-system-v1";
+
+/* ---------------- state ---------------- */
+function defaultConfig(){
+  return {
+    title: "Brain Bytes: The Ultimate Tech Quiz Challenge",
+    teamNames: ["Team 1","Team 2","Team 3","Team 4","Team 5","Team 6","Team 7","Team 8","Team 9"],
+    totalRounds: 3,
+    teamsPerRound: 3,
+    packetText: "1, 2, 3, 4, 5, 6, 7, 8, 9, 10",
+    questionsPerRound: 10,
+    correctPoints: 10,
+    negativeEnabled: false,
+    wrongDeduction: 5,
+    topN: 6
+  };
+}
+function freshState(){
+  return {
+    version: 1,
+    phase: "setup",           // setup | review | roundIntro | stage | leaderboard | final | podium
+    config: defaultConfig(),
+    teams: [],                // {id,name,score,correct,wrong,appearances,finalScore,finalCorrect,finalWrong}
+    currentRound: 1,
+    stageTeamIds: [],
+    currentPacket: null,
+    usedPackets: [],
+    unplayedIds: [],          // teams not yet called in the current cycle
+    playedIds: [],            // teams already called in the current cycle
+    questionIndex: 1,
+    questionsThisBatch: 10,
+    batchId: 0,
+    stageComplete: false,
+    history: [],              // {batchId,context,teamId,type,delta}
+    lastChange: null,         // {teamId,delta,at}
+    finalistIds: [],
+    finalQuestions: 10,
+    podiumSource: "final",    // final | prelim
+    setupErrors: []
+  };
+}
+var state = load() || freshState();
+var ui = { modal: null, toast: null, calling: false };
+
+function load(){
+  try{
+    var raw = localStorage.getItem(STORAGE_KEY);
+    if(!raw) return null;
+    var parsed = JSON.parse(raw);
+    if(!parsed || parsed.version !== 1 || !parsed.config) return null;
+    var base = freshState();
+    for(var k in base){ if(parsed[k] === undefined) parsed[k] = base[k]; }
+    var dc = defaultConfig();
+    for(var c in dc){ if(parsed.config[c] === undefined) parsed.config[c] = dc[c]; }
+    return parsed;
+  }catch(e){ return null; }
+}
+function save(){
+  try{ localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); }catch(e){}
+}
+
+/* ---------------- helpers ---------------- */
+function esc(s){
+  return String(s == null ? "" : s).replace(/[&<>"']/g, function(ch){
+    return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[ch];
+  });
+}
+function clampInt(v, min, max, fallback){
+  var n = parseInt(v, 10);
+  if(isNaN(n)) return fallback;
+  if(n < min) n = min;
+  if(n > max) n = max;
+  return n;
+}
+function parsePackets(text){
+  var seen = {}, out = [];
+  String(text || "").split(/[\s,;]+/).forEach(function(tok){
+    tok = tok.trim();
+    if(tok && !seen[tok]){ seen[tok] = true; out.push(tok); }
+  });
+  return out;
+}
+function teamById(id){
+  for(var i=0;i<state.teams.length;i++) if(state.teams[i].id === id) return state.teams[i];
+  return null;
+}
+function shuffle(arr){
+  var a = arr.slice();
+  for(var i=a.length-1;i>0;i--){
+    var j = Math.floor(Math.random()*(i+1));
+    var t=a[i]; a[i]=a[j]; a[j]=t;
+  }
+  return a;
+}
+function sortedTeams(list, scoreKey, correctKey, wrongKey){
+  return list.slice().sort(function(a,b){
+    if(b[scoreKey] !== a[scoreKey]) return b[scoreKey]-a[scoreKey];
+    if(b[correctKey] !== a[correctKey]) return b[correctKey]-a[correctKey];
+    if(a[wrongKey] !== b[wrongKey]) return a[wrongKey]-b[wrongKey];
+    return a.name.localeCompare(b.name);
+  });
+}
+function prelimStandings(){ return sortedTeams(state.teams, "score","correct","wrong"); }
+function remainingPackets(){
+  var all = parsePackets(state.config.packetText);
+  return all.filter(function(p){ return state.usedPackets.indexOf(p) === -1; });
+}
+function toast(msg){
+  ui.toast = msg;
+  renderOverlay();
+  setTimeout(function(){ if(ui.toast === msg){ ui.toast = null; renderOverlay(); } }, 2600);
+}
+var ICONS = {
+  check:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>',
+  x:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg>',
+  undo:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 14 4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/></svg>',
+  shuffle:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16 3h5v5"/><path d="M4 20 21 3"/><path d="M21 16v5h-5"/><path d="m15 15 6 6"/><path d="M4 4l5 5"/></svg>',
+  trophy:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9a6 6 0 0 0 12 0V3H6z"/><path d="M6 5H4a2 2 0 0 0 0 4h2M18 5h2a2 2 0 0 1 0 4h-2"/><path d="M12 15v3M8 21h8M10 18h4l.5 3h-5z"/></svg>',
+  chart:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg>',
+  download:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12m0 0 4-4m-4 4-4-4"/><path d="M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/></svg>',
+  flag:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 21V4"/><path d="M5 4h12l-2.5 4L17 12H5"/></svg>',
+  skip:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 4 10 8-10 8z"/><path d="M19 5v14"/></svg>'
+};
+
+/* ---------------- validation ---------------- */
+function validateConfig(){
+  var c = state.config, errors = [], warnings = [];
+  var names = c.teamNames.map(function(n){ return String(n||"").trim(); });
+  if(names.length < 2) errors.push("Add at least 2 teams.");
+  var blanks = names.filter(function(n){ return !n; }).length;
+  if(blanks) errors.push(blanks + " team name(s) are blank — fill in every team name.");
+  var seen = {}, dup = [];
+  names.forEach(function(n){
+    var key = n.toLowerCase();
+    if(n && seen[key] && dup.indexOf(n) === -1) dup.push(n);
+    seen[key] = true;
+  });
+  if(dup.length) errors.push("Duplicate team name(s): " + dup.join(", ") + ". Each team needs a unique name.");
+  if(c.teamsPerRound > names.length) errors.push("Teams called per round (" + c.teamsPerRound + ") cannot be more than total teams (" + names.length + ").");
+  if(c.topN > names.length) errors.push("Top teams to select (" + c.topN + ") cannot be more than total teams (" + names.length + ").");
+  var packets = parsePackets(c.packetText);
+  if(packets.length === 0) errors.push("Add at least one packet number.");
+  if(c.correctPoints <= 0) errors.push("Points for a correct answer must be more than 0.");
+  if(c.negativeEnabled && c.wrongDeduction <= 0) errors.push("Negative marking is on — enter how many points a wrong answer deducts.");
+
+  var slots = c.totalRounds * c.teamsPerRound;
+  if(slots < names.length){
+    warnings.push("With " + c.totalRounds + " round(s) × " + c.teamsPerRound + " team(s), only " + slots + " of " + names.length +
+      " teams will be called. Increase rounds or teams per round so every team plays.");
+  }
+  var packetsNeeded = c.totalRounds + 1;
+  if(packets.length > 0 && packets.length < packetsNeeded){
+    warnings.push("You have " + packets.length + " packet(s) for " + c.totalRounds + " round(s) plus the final. " +
+      "A packet is never reused, so add at least " + packetsNeeded + " packets to be safe.");
+  }
+  return { errors: errors, warnings: warnings };
+}
+
+/* ---------------- competition flow ---------------- */
+function startCompetition(){
+  var c = state.config;
+  state.teams = c.teamNames.map(function(name, i){
+    return { id:"t"+(i+1), name:String(name).trim(), score:0, correct:0, wrong:0,
+             appearances:0, finalScore:0, finalCorrect:0, finalWrong:0 };
+  });
+  state.currentRound = 1;
+  state.stageTeamIds = [];
+  state.currentPacket = null;
+  state.usedPackets = [];
+  state.unplayedIds = state.teams.map(function(t){ return t.id; });
+  state.playedIds = [];
+  state.questionIndex = 1;
+  state.questionsThisBatch = c.questionsPerRound;
+  state.history = [];
+  state.lastChange = null;
+  state.finalistIds = [];
+  state.finalQuestions = c.questionsPerRound;
+  state.stageComplete = false;
+  state.phase = "roundIntro";
+  save(); render();
+  window.scrollTo(0,0);
+}
+
+function drawPacket(){
+  var rem = remainingPackets();
+  if(rem.length === 0){ state.currentPacket = null; return null; }
+  var pick = rem[Math.floor(Math.random()*rem.length)];
+  state.usedPackets.push(pick);
+  state.currentPacket = pick;
+  return pick;
+}
+
+function callTeams(){
+  var c = state.config;
+  var per = Math.min(c.teamsPerRound, state.teams.length);
+  var picked = [];
+  // First: teams that have not played yet in this cycle (no repeat until all played)
+  var pool = shuffle(state.unplayedIds);
+  while(picked.length < per && pool.length) picked.push(pool.shift());
+  // If the cycle finished mid-call, fill remaining stage slots from teams
+  // that already played (excluding those just picked) so the stage is full.
+  if(picked.length < per){
+    var fillers = shuffle(state.playedIds.filter(function(id){ return picked.indexOf(id) === -1; }));
+    while(picked.length < per && fillers.length) picked.push(fillers.shift());
+  }
+  state.unplayedIds = state.unplayedIds.filter(function(id){ return picked.indexOf(id) === -1; });
+  picked.forEach(function(id){
+    if(state.playedIds.indexOf(id) === -1) state.playedIds.push(id);
+    var t = teamById(id); if(t) t.appearances++;
+  });
+  if(state.unplayedIds.length === 0){
+    // Cycle complete: everyone has played. Next cycle starts fresh,
+    // but keep the current stage teams marked played for the fill logic.
+    state.unplayedIds = state.teams.map(function(t){ return t.id; })
+      .filter(function(id){ return picked.indexOf(id) === -1; });
+    state.playedIds = picked.slice();
+  }
+  state.stageTeamIds = shuffle(picked);
+  state.batchId++;
+  state.questionIndex = 1;
+  state.questionsThisBatch = c.questionsPerRound;
+  state.stageComplete = false;
+  state.lastChange = null;
+  drawPacket();
+  state.phase = "stage";
+  save();
+  playCallAnimation(state.stageTeamIds.map(function(id){ return teamById(id).name; }), state.currentPacket, "Round " + state.currentRound);
+}
+
+function playCallAnimation(names, packet, label){
+  var reduced = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  if(reduced){ render(); return; }
+  ui.calling = true;
+  var allNames = state.teams.map(function(t){ return t.name; });
+  var root = document.getElementById("overlay-root");
+  root.innerHTML =
+    '<div class="call-overlay" role="status" aria-label="Calling teams">' +
+      '<div><p class="calling">' + esc(label) + ' — calling teams</p>' +
+      '<div class="spin-name" id="spin-name">' + esc(allNames[0] || "") + '</div>' +
+      '<div class="picked" id="picked"></div>' +
+      '<div class="packet-reveal" id="packet-reveal"></div></div></div>';
+  var spinEl = document.getElementById("spin-name");
+  var ticks = 0;
+  var iv = setInterval(function(){
+    ticks++;
+    spinEl.textContent = allNames[Math.floor(Math.random()*allNames.length)];
+    if(ticks >= 11){
+      clearInterval(iv);
+      spinEl.textContent = names.length > 1 ? "On stage" : names[0];
+      document.getElementById("picked").innerHTML =
+        names.map(function(n){ return "<span>" + esc(n) + "</span>"; }).join("");
+      document.getElementById("packet-reveal").textContent =
+        packet != null ? "Packet No. " + packet : "No packets left";
+      setTimeout(function(){
+        ui.calling = false;
+        renderOverlay();
+        render();
+        window.scrollTo(0,0);
+      }, 1500);
+    }
+  }, 85);
+}
+
+function mark(teamId, type){
+  if(state.stageComplete) return;
+  var c = state.config;
+  var t = teamById(teamId);
+  if(!t) return;
+  var isFinal = state.phase === "final";
+  var delta = type === "correct" ? c.correctPoints
+            : (c.negativeEnabled ? -c.wrongDeduction : 0);
+  if(isFinal){
+    t.finalScore += delta;
+    if(type === "correct") t.finalCorrect++; else t.finalWrong++;
+  }else{
+    t.score += delta;
+    if(type === "correct") t.correct++; else t.wrong++;
+  }
+  state.history.push({ batchId: state.batchId, context: isFinal ? "final" : "round",
+                       teamId: teamId, type: type, delta: delta, question: state.questionIndex });
+  state.lastChange = { teamId: teamId, delta: delta, at: Date.now() };
+  advanceQuestion();
+  save(); render();
+}
+
+function skipQuestion(){
+  if(state.stageComplete) return;
+  state.history.push({ batchId: state.batchId, context: state.phase === "final" ? "final" : "round",
+                       teamId: null, type: "skip", delta: 0, question: state.questionIndex });
+  state.lastChange = null;
+  advanceQuestion();
+  save(); render();
+}
+
+function advanceQuestion(){
+  state.questionIndex++;
+  if(state.questionIndex > state.questionsThisBatch){
+    state.questionIndex = state.questionsThisBatch;
+    state.stageComplete = true;
+  }
+}
+
+function adjustScore(teamId, delta){
+  var t = teamById(teamId);
+  if(!t) return;
+  var isFinal = state.phase === "final";
+  if(isFinal) t.finalScore += delta; else t.score += delta;
+  state.history.push({ batchId: state.batchId, context: isFinal ? "final" : "round",
+                       teamId: teamId, type: "adjust", delta: delta, question: state.questionIndex });
+  state.lastChange = { teamId: teamId, delta: delta, at: Date.now() };
+  save(); render();
+}
+
+function canUndo(){
+  if(!state.history.length) return false;
+  return state.history[state.history.length-1].batchId === state.batchId;
+}
+function undoLast(){
+  if(!canUndo()) return;
+  var h = state.history.pop();
+  if(h.teamId){
+    var t = teamById(h.teamId);
+    if(t){
+      if(h.context === "final"){
+        t.finalScore -= h.delta;
+        if(h.type === "correct") t.finalCorrect--;
+        if(h.type === "wrong") t.finalWrong--;
+      }else{
+        t.score -= h.delta;
+        if(h.type === "correct") t.correct--;
+        if(h.type === "wrong") t.wrong--;
+      }
+    }
+  }
+  if(h.type !== "adjust"){
+    if(state.stageComplete){ state.stageComplete = false; }
+    else if(state.questionIndex > 1){ state.questionIndex--; }
+  }
+  state.lastChange = null;
+  save(); render();
+  toast("Last mark undone.");
+}
+
+function nextRound(){
+  if(state.currentRound >= state.config.totalRounds){
+    state.phase = "leaderboard";
+  }else{
+    state.currentRound++;
+    state.stageTeamIds = [];
+    state.currentPacket = null;
+    state.stageComplete = false;
+    state.phase = "roundIntro";
+  }
+  state.lastChange = null;
+  save(); render(); window.scrollTo(0,0);
+}
+
+function startFinal(){
+  var standings = prelimStandings();
+  var n = clampInt(state.config.topN, 2, state.teams.length, Math.min(6, state.teams.length));
+  state.config.topN = n;
+  var finalists = standings.slice(0, n);
+  state.finalistIds = finalists.map(function(t){ return t.id; });
+  state.teams.forEach(function(t){ t.finalScore = 0; t.finalCorrect = 0; t.finalWrong = 0; });
+  state.stageTeamIds = shuffle(state.finalistIds);
+  state.batchId++;
+  state.questionIndex = 1;
+  state.questionsThisBatch = clampInt(state.finalQuestions, 1, 200, state.config.questionsPerRound);
+  state.finalQuestions = state.questionsThisBatch;
+  state.stageComplete = false;
+  state.lastChange = null;
+  drawPacket();
+  state.phase = "final";
+  save();
+  playCallAnimation(finalists.map(function(t){ return t.name; }), state.currentPacket, "The Final");
+}
+
+function showPodium(source){
+  state.podiumSource = source;
+  state.phase = "podium";
+  save(); render(); window.scrollTo(0,0);
+  launchConfetti();
+}
+
+function launchConfetti(){
+  var reduced = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  if(reduced) return;
+  var colors = ["#22d3ee","#fbbf24","#4ade80","#f87171","#a78bfa","#ffffff"];
+  var box = document.createElement("div");
+  box.className = "confetti";
+  box.setAttribute("aria-hidden","true");
+  var html = "";
+  for(var i=0;i<90;i++){
+    var left = Math.random()*100, delay = Math.random()*0.9, dur = 2.4 + Math.random()*1.8;
+    html += '<i style="left:'+left+'%;background:'+colors[i%colors.length]+
+            ';animation-delay:'+delay+'s;animation-duration:'+dur+'s"></i>';
+  }
+  box.innerHTML = html;
+  document.body.appendChild(box);
+  setTimeout(function(){ box.remove(); }, 5200);
+}
+
+function resetCompetition(keepSettings){
+  var cfg = keepSettings ? state.config : defaultConfig();
+  state = freshState();
+  state.config = cfg;
+  state.phase = keepSettings ? "review" : "setup";
+  ui.modal = null;
+  save(); render(); window.scrollTo(0,0);
+  toast(keepSettings ? "Scores cleared — review and start again." : "Fresh setup ready.");
+}
+
+function addPacketAndDraw(){
+  var input = document.getElementById("new-packet");
+  if(!input) return;
+  var val = input.value.trim();
+  if(!val){ toast("Type a packet number first."); return; }
+  var packets = parsePackets(state.config.packetText);
+  if(packets.indexOf(val) !== -1 && state.usedPackets.indexOf(val) !== -1){
+    toast("Packet " + val + " was already used — packets are never reused.");
+    return;
+  }
+  if(packets.indexOf(val) === -1){
+    packets.push(val);
+    state.config.packetText = packets.join(", ");
+  }
+  state.usedPackets.push(val);
+  state.currentPacket = val;
+  save(); render();
+}
+
+/* ---------------- export ---------------- */
+function resultsRows(){
+  if(state.podiumSource === "final" && state.finalistIds.length){
+    var finalists = state.finalistIds.map(teamById).filter(Boolean);
+    return sortedTeams(finalists, "finalScore","finalCorrect","finalWrong").map(function(t){
+      return { name:t.name, score:t.finalScore, correct:t.finalCorrect, wrong:t.finalWrong, prelim:t.score };
+    });
+  }
+  return prelimStandings().map(function(t){
+    return { name:t.name, score:t.score, correct:t.correct, wrong:t.wrong, prelim:t.score };
+  });
+}
+function downloadCsv(){
+  var rows = [["Rank","Team","Points","Correct","Wrong","Preliminary points"]];
+  resultsRows().forEach(function(r,i){
+    rows.push([i+1, r.name, r.score, r.correct, r.wrong, r.prelim]);
+  });
+  var csv = rows.map(function(r){
+    return r.map(function(cell){
+      var s = String(cell);
+      return /[",\n]/.test(s) ? '"' + s.replace(/"/g,'""') + '"' : s;
+    }).join(",");
+  }).join("\n");
+  var blob = new Blob([csv], { type:"text/csv;charset=utf-8" });
+  var url = URL.createObjectURL(blob);
+  var a = document.createElement("a");
+  a.href = url;
+  a.download = "brain-bytes-results.csv";
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  setTimeout(function(){ URL.revokeObjectURL(url); }, 2000);
+}
+function copyResults(){
+  var lines = [state.config.title, ""];
+  resultsRows().forEach(function(r,i){
+    lines.push((i+1) + ". " + r.name + " — " + r.score + " points (" + r.correct + " correct, " + r.wrong + " wrong)");
+  });
+  var text = lines.join("\n");
+  function done(){ toast("Results copied — paste anywhere."); }
+  if(navigator.clipboard && navigator.clipboard.writeText){
+    navigator.clipboard.writeText(text).then(done, function(){ fallback(); });
+  }else fallback();
+  function fallback(){
+    var ta = document.createElement("textarea");
+    ta.value = text; ta.style.position = "fixed"; ta.style.opacity = "0";
+    document.body.appendChild(ta); ta.select();
+    try{ document.execCommand("copy"); done(); }catch(e){ toast("Copy was blocked by the browser."); }
+    ta.remove();
+  }
+}
+
+/* ---------------- rendering ---------------- */
+var app = document.getElementById("app");
+
+function phaseLabel(){
+  switch(state.phase){
+    case "setup": return "Setup";
+    case "review": return "Review before start";
+    case "roundIntro": return "Round " + state.currentRound + " of " + state.config.totalRounds;
+    case "stage": return "Round " + state.currentRound + " of " + state.config.totalRounds + " — on stage";
+    case "leaderboard": return "Leaderboard — select finalists";
+    case "final": return "Final round";
+    case "podium": return "Champions";
+    default: return "";
+  }
+}
+function topbar(){
+  var inGame = ["roundIntro","stage","leaderboard","final","podium"].indexOf(state.phase) !== -1;
+  return '<div class="topbar">' +
+    '<span class="status-chip"><span class="dot"></span>' + esc(phaseLabel()) + '</span>' +
+    '<span class="spacer"></span>' +
+    (inGame ? '<button class="btn" data-action="open-standings">' + ICONS.chart + ' Standings</button>' : '') +
+    (state.phase !== "setup" ? '<button class="btn btn-danger-ghost" data-action="open-new">New competition</button>' : '') +
+  '</div>';
+}
+function stepsBar(active){
+  var steps = ["1 · Setup","2 · Review","3 · Rounds","4 · Leaderboard","5 · Final"];
+  return '<ol class="steps">' + steps.map(function(s,i){
+    var cls = i === active ? "on" : (i < active ? "done" : "");
+    return '<li class="' + cls + '">' + s + '</li>';
+  }).join("") + '</ol>';
+}
+
+function render(){
+  var html = topbar();
+  switch(state.phase){
+    case "setup": html += viewSetup(); break;
+    case "review": html += viewReview(); break;
+    case "roundIntro": html += viewRoundIntro(); break;
+    case "stage": html += viewStage(false); break;
+    case "leaderboard": html += viewLeaderboard(); break;
+    case "final": html += viewStage(true); break;
+    case "podium": html += viewPodium(); break;
+    default: html += viewSetup();
+  }
+  app.innerHTML = html;
+  renderOverlay();
+}
+function renderOverlay(){
+  if(ui.calling) return;
+  var root = document.getElementById("overlay-root");
+  var html = "";
+  if(ui.modal === "standings") html += modalStandings();
+  if(ui.modal === "new") html += modalNew();
+  if(ui.modal === "endEarly") html += modalEndEarly();
+  if(ui.toast) html += '<div class="toast" role="status">' + esc(ui.toast) + '</div>';
+  root.innerHTML = html;
+}
+
+/* ----- setup view ----- */
+function stepperField(id, label, value, min, max, hint){
+  return '<div class="field"><label for="' + id + '">' + label + '</label>' +
+    '<div class="stepper">' +
+      '<button type="button" data-action="step" data-target="' + id + '" data-dir="-1" aria-label="Decrease ' + esc(label) + '">−</button>' +
+      '<input type="number" id="' + id + '" data-config="' + id + '" value="' + value + '" min="' + min + '" max="' + max + '" inputmode="numeric">' +
+      '<button type="button" data-action="step" data-target="' + id + '" data-dir="1" aria-label="Increase ' + esc(label) + '">+</button>' +
+    '</div>' + (hint ? '<p class="hint">' + hint + '</p>' : '') + '</div>';
+}
+function viewSetup(){
+  var c = state.config;
+  var packets = parsePackets(c.packetText);
+  var errors = state.setupErrors || [];
+  var teamRows = c.teamNames.map(function(name, i){
+    return '<div class="team-row"><span class="seed">' + (i+1) + '</span>' +
+      '<input type="text" data-team-index="' + i + '" value="' + esc(name) + '" placeholder="Team ' + (i+1) + ' name" aria-label="Team ' + (i+1) + ' name" autocomplete="off">' +
+      '<button type="button" class="remove" data-action="remove-team" data-index="' + i + '" aria-label="Remove team ' + (i+1) + '">✕</button></div>';
+  }).join("");
+
+  return stepsBar(0) +
+  '<h1>Set up the competition</h1>' +
+  '<p class="lede">Enter the teams and the format once. You will review everything on the next screen before anything starts — and this system can be reused for the next competition.</p>' +
+  (errors.length ? '<div class="alert alert-err" role="alert"><b>Fix these first:</b><ul>' +
+      errors.map(function(e){ return '<li>' + esc(e) + '</li>'; }).join("") + '</ul></div>' : '') +
+  '<div class="setup-grid">' +
+    '<section class="panel" id="sec-teams">' +
+      '<h2>Teams</h2>' +
+      '<p class="hint" style="margin-bottom:14px">Only team names — members do not matter to the system.</p>' +
+      '<div class="field"><label for="title">Competition title</label>' +
+        '<input type="text" id="title" data-config="title" value="' + esc(c.title) + '" autocomplete="off"></div>' +
+      stepperField("teamCount","Total number of teams", c.teamNames.length, 2, 64, "Changing this adds or removes name boxes below.") +
+      '<div class="team-list">' + teamRows + '</div>' +
+      '<div class="row" style="margin-top:14px"><button class="btn" data-action="add-team">+ Add a team</button></div>' +
+      '<details class="bulk"><summary>Paste a list of team names</summary>' +
+        '<div class="field" style="margin-top:12px"><label for="bulk-names">One team name per line</label>' +
+        '<textarea id="bulk-names" rows="5" placeholder="Code Crushers&#10;Byte Force&#10;Logic Legends"></textarea></div>' +
+        '<button class="btn" data-action="apply-bulk">Use these names</button></details>' +
+    '</section>' +
+    '<div style="display:grid;gap:18px">' +
+      '<section class="panel" id="sec-format">' +
+        '<h2>Rounds format</h2><div style="height:10px"></div>' +
+        '<div class="grid-2">' +
+          stepperField("totalRounds","Total rounds", c.totalRounds, 1, 50) +
+          stepperField("teamsPerRound","Teams called per round", c.teamsPerRound, 1, 12, "e.g. 3 teams on stage at once.") +
+        '</div>' +
+        '<div class="grid-2">' +
+          stepperField("questionsPerRound","Questions per round", c.questionsPerRound, 1, 200) +
+          stepperField("topN","Top teams for the final", c.topN, 2, 64, "e.g. top 6 go to the final.") +
+        '</div>' +
+      '</section>' +
+      '<section class="panel" id="sec-packets">' +
+        '<h2>Question packets</h2>' +
+        '<p class="hint" style="margin-bottom:12px">The system picks a packet at random each round. A packet once used is never reused.</p>' +
+        '<div class="field"><label for="packetText">Packet numbers (separated by commas)</label>' +
+          '<textarea id="packetText" data-config="packetText" rows="2">' + esc(c.packetText) + '</textarea></div>' +
+        '<div class="row"><label for="packet-gen-count" style="font-weight:700">Quick generate 1 to</label>' +
+          '<input type="number" id="packet-gen-count" value="' + Math.max(packets.length, 10) + '" min="1" max="200" inputmode="numeric" style="width:90px;padding:10px;border:1px solid var(--line);border-radius:11px;background:var(--panel-2)">' +
+          '<button class="btn" data-action="gen-packets">Generate</button></div>' +
+        (packets.length ? '<div class="packet-chips" aria-label="' + packets.length + ' packets">' +
+          packets.map(function(p){ return '<span>' + esc(p) + '</span>'; }).join("") + '</div>' +
+          '<p class="hint">' + packets.length + ' packet(s) ready.</p>' : '') +
+      '</section>' +
+      '<section class="panel" id="sec-scoring">' +
+        '<h2>Scoring</h2><div style="height:10px"></div>' +
+        '<div class="grid-2">' +
+          stepperField("correctPoints","Points for correct answer", c.correctPoints, 1, 1000) +
+          '<div class="field"><label for="wrongDeduction">Points deducted for wrong</label>' +
+            '<div class="stepper"><button type="button" data-action="step" data-target="wrongDeduction" data-dir="-1" aria-label="Decrease deduction">−</button>' +
+            '<input type="number" id="wrongDeduction" data-config="wrongDeduction" value="' + c.wrongDeduction + '" min="0" max="1000" inputmode="numeric"' + (c.negativeEnabled ? "" : " disabled") + '>' +
+            '<button type="button" data-action="step" data-target="wrongDeduction" data-dir="1" aria-label="Increase deduction">+</button></div>' +
+            '<p class="hint">Only applies when negative marking is on.</p></div>' +
+        '</div>' +
+        '<div class="switch-row"><div class="txt"><b>Negative marking</b>' +
+          '<span>' + (c.negativeEnabled ? "Wrong answer deducts " + c.wrongDeduction + " point(s)." : "Wrong answer scores 0 — nothing is deducted.") + '</span></div>' +
+          '<label class="switch"><input type="checkbox" id="negativeEnabled" data-config="negativeEnabled"' + (c.negativeEnabled ? " checked" : "") + ' aria-label="Negative marking">' +
+          '<span class="track"></span></label></div>' +
+      '</section>' +
+    '</div>' +
+  '</div>' +
+  '<div class="row-end"><button class="btn btn-primary btn-big" data-action="to-review">Review everything →</button></div>';
+}
+
+/* ----- review view ----- */
+function viewReview(){
+  var c = state.config;
+  var v = validateConfig();
+  var packets = parsePackets(c.packetText);
+  var slots = c.totalRounds * c.teamsPerRound;
+  function card(title, section, body){
+    return '<div class="review-card"><header><h3>' + title + '</h3>' +
+      '<button class="btn edit-btn" data-action="edit-section" data-section="' + section + '">Edit</button></header>' + body + '</div>';
+  }
+  return stepsBar(1) +
+  '<h1>Review before processing</h1>' +
+  '<p class="lede">Everything you entered is below. Edit anything that is not right — the competition starts only when you confirm.</p>' +
+  (v.errors.length ? '<div class="alert alert-err" role="alert"><b>These must be fixed before starting:</b><ul>' +
+      v.errors.map(function(e){ return '<li>' + esc(e) + '</li>'; }).join("") + '</ul></div>' : '') +
+  (v.warnings.length ? '<div class="alert alert-warn" role="alert"><b>Check this:</b><ul>' +
+      v.warnings.map(function(w){ return '<li>' + esc(w) + '</li>'; }).join("") + '</ul></div>' : '') +
+  '<div class="review-grid">' +
+    card("Teams (" + c.teamNames.length + ")", "sec-teams",
+      '<p style="margin:0 0 10px;font-weight:700">' + esc(c.title) + '</p>' +
+      '<div class="name-chips">' + c.teamNames.map(function(n){ return '<span>' + esc(n) + '</span>'; }).join("") + '</div>') +
+    card("Rounds format", "sec-format",
+      '<dl class="kv">' +
+      '<dt>Total rounds</dt><dd class="num">' + c.totalRounds + '</dd>' +
+      '<dt>Teams called per round</dt><dd class="num">' + c.teamsPerRound + '</dd>' +
+      '<dt>Questions per round</dt><dd class="num">' + c.questionsPerRound + '</dd>' +
+      '<dt>Stage slots in total</dt><dd class="num">' + slots + ' for ' + c.teamNames.length + ' teams</dd>' +
+      '<dt>Top teams to the final</dt><dd class="num">Top ' + c.topN + '</dd></dl>') +
+    card("Packets (" + packets.length + ")", "sec-packets",
+      '<div class="packet-chips" style="margin-top:0">' + packets.map(function(p){ return '<span>' + esc(p) + '</span>'; }).join("") + '</div>' +
+      '<p class="hint">One packet is drawn at random per round and for the final. Used packets never come back.</p>') +
+    card("Scoring", "sec-scoring",
+      '<dl class="kv">' +
+      '<dt>Correct answer</dt><dd class="num">+' + c.correctPoints + ' points</dd>' +
+      '<dt>Wrong answer</dt><dd class="num">' + (c.negativeEnabled ? "−" + c.wrongDeduction + " points (negative marking)" : "0 points") + '</dd>' +
+      '<dt>Team calling</dt><dd>Random, no repeat until all played</dd></dl>') +
+  '</div>' +
+  '<div class="row-end">' +
+    '<button class="btn btn-big" data-action="back-setup">← Back to edit</button>' +
+    '<button class="btn btn-primary btn-big" data-action="confirm-start"' + (v.errors.length ? " disabled" : "") + '>Confirm &amp; start competition</button>' +
+  '</div>';
+}
+
+/* ----- round intro ----- */
+function viewRoundIntro(){
+  var c = state.config;
+  var yetToPlay = state.unplayedIds.map(teamById).filter(Boolean);
+  var already = state.playedIds.map(teamById).filter(Boolean);
+  var standings = prelimStandings();
+  var anyScore = standings.some(function(t){ return t.score !== 0 || t.correct || t.wrong; });
+  return stepsBar(2) +
+  '<section class="stage">' +
+    '<p class="stage-kicker">' + esc(c.title) + '</p>' +
+    '<h1 class="stage-title">Round ' + state.currentRound + ' of ' + c.totalRounds + '</h1>' +
+    '<div class="stage-meta">' +
+      '<div class="meta-box"><span class="lbl">Teams to call</span><span class="val num">' + c.teamsPerRound + '</span></div>' +
+      '<div class="meta-box"><span class="lbl">Questions</span><span class="val num">' + c.questionsPerRound + '</span></div>' +
+      '<div class="meta-box packet"><span class="lbl">Packets left</span><span class="val num">' + remainingPackets().length + '</span></div>' +
+    '</div>' +
+    '<div style="text-align:center;margin:6px 0 20px">' +
+      '<button class="btn btn-gold btn-big" data-action="call-teams">' + ICONS.shuffle + ' Call ' + c.teamsPerRound + ' team' + (c.teamsPerRound>1?"s":"") + ' at random</button>' +
+      '<p style="color:var(--stage-muted);font-weight:600;margin:12px 0 0">Teams are picked randomly — no team repeats until every team has played. The packet number is also drawn at random.</p>' +
+    '</div>' +
+    '<div style="display:grid;gap:14px" class="intro-cols">' +
+      '<div style="background:rgba(255,255,255,.04);border:1px solid var(--stage-line);border-radius:14px;padding:15px 17px">' +
+        '<h2 style="color:var(--cyan)">Yet to play (' + yetToPlay.length + ')</h2>' +
+        '<p style="margin:6px 0 0;color:var(--stage-ink);font-weight:600;line-height:1.7">' +
+          (yetToPlay.length ? yetToPlay.map(function(t){ return esc(t.name); }).join(" &nbsp;·&nbsp; ") : "Every team has played — a new cycle begins.") + '</p></div>' +
+      (already.length ? '<div style="background:rgba(255,255,255,.04);border:1px solid var(--stage-line);border-radius:14px;padding:15px 17px">' +
+        '<h2 style="color:var(--stage-muted)">Already played this cycle (' + already.length + ')</h2>' +
+        '<p style="margin:6px 0 0;color:var(--stage-muted);font-weight:600;line-height:1.7">' +
+          already.map(function(t){ return esc(t.name); }).join(" &nbsp;·&nbsp; ") + '</p></div>' : '') +
+      (anyScore ? '<div style="background:rgba(255,255,255,.04);border:1px solid var(--stage-line);border-radius:14px;padding:15px 17px">' +
+        '<h2 style="color:var(--gold)">Current top 5</h2>' +
+        '<p style="margin:6px 0 0;font-weight:700;line-height:1.8">' +
+          standings.slice(0,5).map(function(t,i){ return (i+1) + ". " + esc(t.name) + ' <span style="color:var(--gold)">' + t.score + '</span>'; }).join(" &nbsp;&nbsp; ") + '</p></div>' : '') +
+    '</div>' +
+    '<div class="organizer"><span class="lbl">Organizer</span>' +
+      '<button class="org-btn" data-action="open-standings">' + ICONS.chart + ' Full standings</button>' +
+      '<button class="org-btn danger" data-action="open-end-early">' + ICONS.flag + ' End rounds &amp; go to leaderboard</button>' +
+    '</div>' +
+  '</section>';
+}
+
+/* ----- stage / final ----- */
+function viewStage(isFinal){
+  var c = state.config;
+  var stageTeams = state.stageTeamIds.map(teamById).filter(Boolean);
+  var scoreKey = isFinal ? "finalScore" : "score";
+  var maxScore = Math.max.apply(null, stageTeams.map(function(t){ return t[scoreKey]; }).concat([-Infinity]));
+  var cols = stageTeams.length <= 2 ? "cols-2" : stageTeams.length === 3 ? "cols-3" : stageTeams.length === 4 ? "cols-4" : "cols-many";
+  var qDone = state.stageComplete ? state.questionsThisBatch : state.questionIndex - 1;
+  var pct = Math.round((qDone / state.questionsThisBatch) * 100);
+  var isLastRound = state.currentRound >= c.totalRounds;
+
+  var cards = stageTeams.map(function(t, idx){
+    var score = t[scoreKey];
+    var correct = isFinal ? t.finalCorrect : t.correct;
+    var wrong = isFinal ? t.finalWrong : t.wrong;
+    var isLeader = score === maxScore && (correct > 0 || score > 0);
+    var flash = "";
+    if(state.lastChange && state.lastChange.teamId === t.id && state.lastChange.delta !== 0){
+      var d = state.lastChange.delta;
+      flash = '<span class="delta-flash ' + (d > 0 ? "plus" : "minus") + '">' + (d > 0 ? "+" : "−") + Math.abs(d) + '</span>';
+    }
+    var pop = state.lastChange && state.lastChange.teamId === t.id ? " pop" : "";
+    return '<article class="team-card' + (isLeader ? " leader" : "") + '">' + flash +
+      '<div class="leader-tag">' + (isLeader ? "★ Leading" : "&nbsp;") + '</div>' +
+      '<h2 class="tname">' + esc(t.name) + '</h2>' +
+      '<div class="score num' + (score < 0 ? " neg" : "") + pop + '" aria-label="' + esc(t.name) + ' has ' + score + ' points">' + score + '</div>' +
+      '<div class="record"><b class="num">' + correct + '</b> correct &nbsp;·&nbsp; <b class="num">' + wrong + '</b> wrong' +
+        (isFinal ? ' &nbsp;·&nbsp; prelim <b class="num">' + t.score + '</b>' : '') + '</div>' +
+      '<div class="mark-row">' +
+        '<button class="mark-btn correct" data-action="mark" data-team="' + t.id + '" data-type="correct"' + (state.stageComplete ? " disabled" : "") + ' aria-label="Mark ' + esc(t.name) + ' correct, plus ' + c.correctPoints + ' points">' + ICONS.check + ' Correct +' + c.correctPoints + '</button>' +
+        '<button class="mark-btn wrong" data-action="mark" data-team="' + t.id + '" data-type="wrong"' + (state.stageComplete ? " disabled" : "") + ' aria-label="Mark ' + esc(t.name) + ' wrong' + (c.negativeEnabled ? ", minus " + c.wrongDeduction + " points" : "") + '">' + ICONS.x + ' Wrong' + (c.negativeEnabled ? " −" + c.wrongDeduction : "") + '</button>' +
+      '</div>' +
+      '<div class="adjust-row">Adjust points' +
+        '<button data-action="adjust" data-team="' + t.id + '" data-delta="-1" aria-label="Subtract 1 point from ' + esc(t.name) + '">−1</button>' +
+        '<button data-action="adjust" data-team="' + t.id + '" data-delta="1" aria-label="Add 1 point to ' + esc(t.name) + '">+1</button>' +
+      '</div></article>';
+  }).join("");
+
+  var doneBlock = "";
+  if(state.stageComplete){
+    if(isFinal){
+      doneBlock = '<div class="round-done"><h2>Final round complete</h2>' +
+        '<p>All ' + state.questionsThisBatch + ' questions are done. Reveal the champions when the hall is ready.</p>' +
+        '<button class="btn btn-gold btn-big" data-action="show-podium-final">' + ICONS.trophy + ' Reveal champions</button></div>';
+    }else if(isLastRound){
+      doneBlock = '<div class="round-done"><h2>Round ' + state.currentRound + ' complete — that was the last round</h2>' +
+        '<p>Show the full leaderboard and select the top ' + c.topN + ' for the final.</p>' +
+        '<button class="btn btn-gold btn-big" data-action="next-round">' + ICONS.chart + ' Show leaderboard</button></div>';
+    }else{
+      doneBlock = '<div class="round-done"><h2>Round ' + state.currentRound + ' complete</h2>' +
+        '<p>' + (c.totalRounds - state.currentRound) + ' round(s) to go.</p>' +
+        '<button class="btn btn-gold btn-big" data-action="next-round">Next: Round ' + (state.currentRound + 1) + ' →</button></div>';
+    }
+  }
+
+  var packetBox = state.currentPacket != null
+    ? '<div class="meta-box packet"><span class="lbl">Packet No.</span><span class="val num">' + esc(state.currentPacket) + '</span></div>'
+    : '<div class="meta-box packet"><span class="lbl">Packet</span><span class="val">None left</span></div>';
+
+  var noPacket = state.currentPacket == null
+    ? '<div class="alert alert-warn" style="background:rgba(251,191,36,.12);color:var(--gold)">' +
+        '<b>All packets have been used.</b> Add a new packet number for this round — used packets are never reused.' +
+        '<div class="row" style="margin-top:10px"><input type="text" id="new-packet" placeholder="New packet no." aria-label="New packet number" style="padding:10px 12px;border-radius:11px;border:1px solid var(--stage-line);background:rgba(255,255,255,.06);color:#fff;width:170px">' +
+        '<button class="org-btn" data-action="add-packet">Use this packet</button></div></div>'
+    : "";
+
+  return stepsBar(isFinal ? 4 : 2) +
+  '<section class="stage">' +
+    '<p class="stage-kicker">' + esc(c.title) + '</p>' +
+    '<h1 class="stage-title">' + (isFinal ? "The Final" : "Round " + state.currentRound + " of " + c.totalRounds) + '</h1>' +
+    '<div class="stage-meta">' + packetBox +
+      '<div class="meta-box"><span class="lbl">Question</span><span class="val num">' +
+        (state.stageComplete ? state.questionsThisBatch : state.questionIndex) + ' / ' + state.questionsThisBatch + '</span></div>' +
+      '<div class="meta-box"><span class="lbl">Correct</span><span class="val num">+' + c.correctPoints + '</span></div>' +
+      '<div class="meta-box"><span class="lbl">Wrong</span><span class="val num">' + (c.negativeEnabled ? "−" + c.wrongDeduction : "0") + '</span></div>' +
+    '</div>' +
+    '<div class="q-progress"><div class="bar"><div class="fill" style="width:' + pct + '%"></div></div>' +
+      '<div class="cap">' + (state.stageComplete
+        ? "All " + state.questionsThisBatch + " questions asked"
+        : "Question " + state.questionIndex + " of " + state.questionsThisBatch + " — mark the answering team correct or wrong") + '</div></div>' +
+    noPacket +
+    '<div class="stage-grid ' + cols + '">' + cards + '</div>' +
+    doneBlock +
+    '<div class="organizer"><span class="lbl">Organizer controls</span>' +
+      '<button class="org-btn" data-action="skip"' + (state.stageComplete ? " disabled" : "") + '>' + ICONS.skip + ' Skip question</button>' +
+      '<button class="org-btn" data-action="undo"' + (canUndo() ? "" : " disabled") + '>' + ICONS.undo + ' Undo last mark</button>' +
+      '<button class="org-btn" data-action="open-standings">' + ICONS.chart + ' Standings</button>' +
+      (!isFinal ? '<button class="org-btn danger" data-action="open-end-early">' + ICONS.flag + ' End rounds early</button>' : '') +
+      '<span class="kbd-hint">Keyboard: press 1–' + stageTeams.length + ' for Correct, Shift+1–' + stageTeams.length + ' for Wrong, U to undo.</span>' +
+    '</div>' +
+  '</section>';
+}
+
+/* ----- leaderboard ----- */
+function standingsTable(standings, highlightTop, scoreKey, correctKey, wrongKey, showPrelim){
+  var rows = "", lastScore = null, lastRank = 0;
+  standings.forEach(function(t, i){
+    var score = t[scoreKey];
+    var rank = (score === lastScore) ? lastRank : i + 1;
+    lastScore = score; lastRank = rank;
+    var qualifies = highlightTop && i < highlightTop;
+    var cutoff = highlightTop && i === highlightTop - 1 && standings.length > highlightTop;
+    rows += '<tr class="' + (qualifies ? "qualifies" : "") + (cutoff ? " cutoff-line" : "") + '">' +
+      '<td><span class="rank num">' + rank + '</span></td>' +
+      '<td class="tname-cell">' + esc(t.name) + (qualifies ? '<span class="qual-tag">Finalist</span>' : '') + '</td>' +
+      '<td class="score-cell num">' + score + '</td>' +
+      '<td class="num hide-sm">' + t[correctKey] + '</td>' +
+      '<td class="num hide-sm">' + t[wrongKey] + '</td>' +
+      (showPrelim ? '<td class="num hide-sm">' + t.score + '</td>' : '<td class="num hide-sm">' + t.appearances + '</td>') +
+    '</tr>';
+  });
+  return '<div style="overflow-x:auto"><table class="board"><thead><tr>' +
+    '<th>Rank</th><th>Team</th><th>Points</th><th class="hide-sm">Correct</th><th class="hide-sm">Wrong</th>' +
+    '<th class="hide-sm">' + (showPrelim ? "Prelim" : "Rounds played") + '</th></tr></thead><tbody>' + rows + '</tbody></table></div>';
+}
+
+function viewLeaderboard(){
+  var c = state.config;
+  var standings = prelimStandings();
+  var n = clampInt(c.topN, 2, state.teams.length, Math.min(6, state.teams.length));
+  var tieWarning = "";
+  if(standings.length > n && standings[n-1].score === standings[n].score){
+    var cutoffScore = standings[n-1].score;
+    var tied = standings.filter(function(t){ return t.score === cutoffScore; });
+    var includeAll = standings.filter(function(t){ return t.score >= cutoffScore; }).length;
+    tieWarning = '<div class="alert alert-warn" role="alert"><b>Tie at the cut-off.</b> ' +
+      tied.map(function(t){ return esc(t.name); }).join(", ") + ' are level on ' + cutoffScore +
+      ' points where the top ' + n + ' ends. The order above breaks the tie by correct answers, then fewer wrong answers. ' +
+      'You can take all tied teams into the final, or proceed with the top ' + n + ' as shown.' +
+      '<div class="row" style="margin-top:11px"><button class="btn" data-action="include-tied" data-count="' + includeAll + '">Take all ' + includeAll + ' tied teams to the final</button></div></div>';
+  }
+  return stepsBar(3) +
+  '<h1>Leaderboard</h1>' +
+  '<p class="lede">All ' + state.teams.length + ' teams ranked by points. Choose how many top teams go into the final round, then start it — finalists start the final from zero, so the final decides the champions.</p>' +
+  '<section class="panel">' +
+    standingsTable(standings, n, "score","correct","wrong", false) +
+    tieWarning +
+    '<div class="final-setup">' +
+      stepperField("topN","Top teams into the final", n, 2, state.teams.length) +
+      stepperField("finalQuestions","Questions in the final", state.finalQuestions, 1, 200) +
+      '<div class="field"><label>Final packet</label><p style="margin:0;font-weight:700;padding:11px 0">' +
+        (remainingPackets().length
+          ? remainingPackets().length + ' packet(s) left — one is drawn at random'
+          : 'No packets left — you can add one in the final') + '</p></div>' +
+    '</div>' +
+    '<div class="row-end" style="justify-content:space-between">' +
+      '<div class="row">' +
+        '<button class="btn" data-action="download-csv">' + ICONS.download + ' Download CSV</button>' +
+        '<button class="btn" data-action="copy-results">Copy results</button>' +
+        '<button class="btn" data-action="show-podium-prelim">Declare winners without a final</button>' +
+      '</div>' +
+      '<button class="btn btn-primary btn-big" data-action="start-final">' + ICONS.trophy + ' Start final — top ' + n + '</button>' +
+    '</div>' +
+  '</section>';
+}
+
+/* ----- podium ----- */
+function viewPodium(){
+  var isFinal = state.podiumSource === "final" && state.finalistIds.length;
+  var standings = isFinal
+    ? sortedTeams(state.finalistIds.map(teamById).filter(Boolean), "finalScore","finalCorrect","finalWrong")
+    : prelimStandings();
+  var scoreKey = isFinal ? "finalScore" : "score";
+  var correctKey = isFinal ? "finalCorrect" : "correct";
+  var wrongKey = isFinal ? "finalWrong" : "wrong";
+  var top = standings.slice(0, 3);
+  var order = [top[1], top[0], top[2]].filter(Boolean);
+  var classes = top.length >= 3 ? ["second","first","third"] : top.length === 2 ? ["first","second"] : ["first"];
+  var labels = { first:"1", second:"2", third:"3" };
+  var podHtml = order.map(function(t, i){
+    var cls = classes[i];
+    return '<div class="pod ' + cls + '">' +
+      (cls === "first" ? '<div class="trophy">' + ICONS.trophy + '</div>' : '') +
+      '<div class="pod-name">' + esc(t.name) + '</div>' +
+      '<div class="pod-score num">' + t[scoreKey] + ' pts</div>' +
+      '<div class="block">' + labels[cls] + '</div></div>';
+  }).join("");
+  var tieNote = "";
+  if(standings.length > 1 && standings[0][scoreKey] === standings[1][scoreKey]){
+    tieNote = '<div class="alert alert-warn" style="max-width:720px;margin:16px auto 0"><b>Level at the top:</b> ' +
+      standings.filter(function(t){ return t[scoreKey] === standings[0][scoreKey]; })
+        .map(function(t){ return esc(t.name); }).join(", ") +
+      ' finished on ' + standings[0][scoreKey] + ' points. The order shown breaks the tie by correct answers — run a tie-breaker question if you need one champion.</div>';
+  }
+  return stepsBar(4) +
+  '<section class="stage" style="text-align:center">' +
+    '<p class="stage-kicker">' + esc(state.config.title) + '</p>' +
+    '<h1 class="stage-title">' + (top[0] ? esc(top[0].name) + " are the champions" : "Champions") + '</h1>' +
+    '<div class="podium">' + podHtml + '</div>' +
+    tieNote +
+  '</section>' +
+  '<section class="panel" style="margin-top:18px">' +
+    '<h2>' + (isFinal ? "Final standings" : "Final leaderboard") + '</h2>' +
+    '<p class="hint" style="margin-bottom:12px">' + (isFinal
+      ? "Ranked by final-round points. Preliminary points are shown for reference."
+      : "Ranked by total points across all rounds.") + '</p>' +
+    standingsTable(standings, 0, scoreKey, correctKey, wrongKey, isFinal) +
+    '<div class="row-end" style="justify-content:space-between">' +
+      '<div class="row">' +
+        '<button class="btn" data-action="download-csv">' + ICONS.download + ' Download CSV</button>' +
+        '<button class="btn" data-action="copy-results">Copy results</button>' +
+      '</div>' +
+      '<div class="row">' +
+        '<button class="btn" data-action="reuse-settings">New competition — same teams &amp; settings</button>' +
+        '<button class="btn btn-primary" data-action="fresh-start">Start completely fresh</button>' +
+      '</div>' +
+    '</div>' +
+  '</section>';
+}
+
+/* ----- modals ----- */
+function modalStandings(){
+  var standings = prelimStandings();
+  var body = state.teams.length
+    ? standingsTable(standings, 0, "score","correct","wrong", false)
+    : '<p>No teams yet.</p>';
+  return '<div class="modal-back" data-action="close-modal-back"><div class="modal" role="dialog" aria-modal="true" aria-label="Current standings">' +
+    '<h2>Current standings</h2>' +
+    '<p>Ranked by points so far' + (state.phase === "final" ? " (preliminary rounds — final scores are on the stage screen)" : "") + '.</p>' +
+    body +
+    '<div class="row-end"><button class="btn btn-primary" data-action="close-modal">Back to the competition</button></div>' +
+  '</div></div>';
+}
+function modalNew(){
+  return '<div class="modal-back" data-action="close-modal-back"><div class="modal" role="dialog" aria-modal="true" aria-label="New competition">' +
+    '<h2>Start a new competition?</h2>' +
+    '<p>The current scores, packets and progress will be cleared. Keep the same teams and settings to run it again, or start completely fresh.</p>' +
+    '<div style="display:grid;gap:10px;margin-top:16px">' +
+      '<button class="btn btn-primary btn-big" data-action="reuse-settings">Same teams &amp; settings — clear scores</button>' +
+      '<button class="btn btn-big" data-action="fresh-start">Completely fresh setup</button>' +
+      '<button class="btn" data-action="close-modal">Cancel — keep this competition</button>' +
+    '</div></div></div>';
+}
+function modalEndEarly(){
+  return '<div class="modal-back" data-action="close-modal-back"><div class="modal" role="dialog" aria-modal="true" aria-label="End rounds early">' +
+    '<h2>End the rounds now?</h2>' +
+    '<p>The remaining rounds will be skipped and you will go straight to the leaderboard to select the top ' +
+    state.config.topN + ' for the final. Scores so far are kept.</p>' +
+    '<div class="row-end">' +
+      '<button class="btn" data-action="close-modal">Keep playing</button>' +
+      '<button class="btn btn-primary" data-action="confirm-end-early">Yes — go to leaderboard</button>' +
+    '</div></div></div>';
+}
+
+/* ---------------- events ---------------- */
+function syncConfigField(el){
+  var key = el.getAttribute("data-config");
+  var c = state.config;
+  if(key === "title"){ c.title = el.value; }
+  else if(key === "packetText"){ c.packetText = el.value; }
+  else if(key === "negativeEnabled"){ c.negativeEnabled = el.checked; }
+  else if(key === "teamCount"){
+    var count = clampInt(el.value, 2, 64, c.teamNames.length);
+    while(c.teamNames.length < count) c.teamNames.push("Team " + (c.teamNames.length + 1));
+    c.teamNames.length = count;
+  }
+  else if(key === "finalQuestions"){ state.finalQuestions = clampInt(el.value, 1, 200, c.questionsPerRound); }
+  else if(key){
+    var limits = { totalRounds:[1,50], teamsPerRound:[1,12], questionsPerRound:[1,200],
+                   correctPoints:[1,1000], wrongDeduction:[0,1000], topN:[2,64] };
+    var lim = limits[key] || [0, 9999];
+    c[key] = clampInt(el.value, lim[0], lim[1], c[key]);
+  }
+  save();
+}
+
+document.addEventListener("input", function(e){
+  var el = e.target;
+  if(el.hasAttribute && el.hasAttribute("data-team-index")){
+    state.config.teamNames[parseInt(el.getAttribute("data-team-index"),10)] = el.value;
+    save();
+    return;
+  }
+  if(el.hasAttribute && el.hasAttribute("data-config")){
+    syncConfigField(el);
+    // Live-refresh only the derived bits, without stealing focus:
+    if(el.id === "packetText" || el.id === "negativeEnabled" || el.id === "teamCount"){
+      rerenderPreservingFocus(el.id);
+    }
+    if(state.phase === "leaderboard" && (el.id === "topN" || el.id === "finalQuestions")){
+      rerenderPreservingFocus(el.id);
+    }
+  }
+});
+document.addEventListener("change", function(e){
+  var el = e.target;
+  if(el.hasAttribute && el.hasAttribute("data-config")){
+    syncConfigField(el);
+    render();
+  }
+});
+
+function rerenderPreservingFocus(id){
+  var el = document.getElementById(id);
+  var start = el && el.selectionStart, end = el && el.selectionEnd;
+  render();
+  var next = document.getElementById(id);
+  if(next){
+    next.focus();
+    try{ if(start != null) next.setSelectionRange(start, end); }catch(err){}
+  }
+}
+
+document.addEventListener("click", function(e){
+  var btn = e.target.closest ? e.target.closest("[data-action]") : null;
+  if(!btn) return;
+  var action = btn.getAttribute("data-action");
+  var c = state.config;
+
+  switch(action){
+    case "step": {
+      var target = document.getElementById(btn.getAttribute("data-target"));
+      if(target){
+        var dir = parseInt(btn.getAttribute("data-dir"),10);
+        target.value = (parseInt(target.value,10) || 0) + dir;
+        syncConfigField(target);
+        render();
+      }
+      break;
+    }
+    case "add-team":
+      c.teamNames.push("Team " + (c.teamNames.length + 1));
+      save(); render();
+      break;
+    case "remove-team": {
+      var idx = parseInt(btn.getAttribute("data-index"),10);
+      if(c.teamNames.length <= 2){ toast("A competition needs at least 2 teams."); break; }
+      c.teamNames.splice(idx,1);
+      save(); render();
+      break;
+    }
+    case "apply-bulk": {
+      var ta = document.getElementById("bulk-names");
+      var names = ta.value.split(/\r?\n/).map(function(s){ return s.trim(); }).filter(Boolean);
+      if(names.length < 2){ toast("Paste at least 2 team names, one per line."); break; }
+      c.teamNames = names.slice(0, 64);
+      save(); render();
+      toast(names.length + " team names loaded.");
+      break;
+    }
+    case "gen-packets": {
+      var countEl = document.getElementById("packet-gen-count");
+      var count = clampInt(countEl.value, 1, 200, 10);
+      var arr = [];
+      for(var i=1;i<=count;i++) arr.push(i);
+      c.packetText = arr.join(", ");
+      save(); render();
+      break;
+    }
+    case "to-review": {
+      var v = validateConfig();
+      state.setupErrors = v.errors;
+      save();
+      if(v.errors.length){ render(); window.scrollTo(0,0); break; }
+      state.phase = "review";
+      save(); render(); window.scrollTo(0,0);
+      break;
+    }
+    case "back-setup":
+      state.phase = "setup"; save(); render(); window.scrollTo(0,0);
+      break;
+    case "edit-section": {
+      state.phase = "setup"; save(); render();
+      var sec = document.getElementById(btn.getAttribute("data-section"));
+      if(sec) sec.scrollIntoView({ behavior:"smooth", block:"start" });
+      break;
+    }
+    case "confirm-start": {
+      var v2 = validateConfig();
+      if(v2.errors.length){ state.setupErrors = v2.errors; state.phase = "setup"; save(); render(); break; }
+      state.setupErrors = [];
+      startCompetition();
+      break;
+    }
+    case "call-teams": callTeams(); break;
+    case "mark": mark(btn.getAttribute("data-team"), btn.getAttribute("data-type")); break;
+    case "adjust": adjustScore(btn.getAttribute("data-team"), parseInt(btn.getAttribute("data-delta"),10)); break;
+    case "skip": skipQuestion(); break;
+    case "undo": undoLast(); break;
+    case "next-round": nextRound(); break;
+    case "add-packet": addPacketAndDraw(); break;
+    case "include-tied":
+      c.topN = parseInt(btn.getAttribute("data-count"),10);
+      save(); render();
+      toast("Top " + c.topN + " will go to the final — all tied teams included.");
+      break;
+    case "start-final": startFinal(); break;
+    case "show-podium-final": showPodium("final"); break;
+    case "show-podium-prelim": showPodium("prelim"); break;
+    case "download-csv": downloadCsv(); break;
+    case "copy-results": copyResults(); break;
+    case "open-standings": ui.modal = "standings"; renderOverlay(); break;
+    case "open-new": ui.modal = "new"; renderOverlay(); break;
+    case "open-end-early": ui.modal = "endEarly"; renderOverlay(); break;
+    case "confirm-end-early":
+      ui.modal = null;
+      state.phase = "leaderboard";
+      save(); render(); window.scrollTo(0,0);
+      break;
+    case "reuse-settings": resetCompetition(true); break;
+    case "fresh-start": resetCompetition(false); break;
+    case "close-modal": ui.modal = null; renderOverlay(); break;
+    case "close-modal-back":
+      if(e.target === btn){ ui.modal = null; renderOverlay(); }
+      break;
+  }
+});
+
+document.addEventListener("keydown", function(e){
+  if(ui.modal && e.key === "Escape"){ ui.modal = null; renderOverlay(); return; }
+  if(state.phase !== "stage" && state.phase !== "final") return;
+  var tag = (e.target && e.target.tagName) || "";
+  if(tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT") return;
+  if(e.key === "u" || e.key === "U"){ undoLast(); return; }
+  var num = parseInt(e.key, 10);
+  // Shift+digit gives symbols on many layouts; use e.code for the digit row.
+  var m = /^Digit([1-9])$/.exec(e.code || "");
+  if(m) num = parseInt(m[1], 10);
+  if(num >= 1 && num <= state.stageTeamIds.length){
+    mark(state.stageTeamIds[num-1], e.shiftKey ? "wrong" : "correct");
+  }
+});
+
+render();
+})();
+</script>
+</body>
+</html>
